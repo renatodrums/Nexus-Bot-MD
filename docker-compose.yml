@@ -1,0 +1,31 @@
+services:
+  nexus:
+    build: .
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://nexus:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}@db:5432/nexus
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Define la URL pública HTTPS en .env}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nexus
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - nexus_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus -d nexus"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+volumes:
+  nexus_postgres: {}

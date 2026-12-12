@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: nexus-bot-md
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: OWNER_PASSWORD
+        sync: false
+      - key: SESSION_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_DATABASE_URL
+        sync: false
+      - key: RENDER_POSTGRES
+        value: "1"
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=256
+      - key: MALLOC_ARENA_MAX
+        value: "2"

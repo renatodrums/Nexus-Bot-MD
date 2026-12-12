@@ -1,0 +1,1 @@
+export { economy } from '../economy'

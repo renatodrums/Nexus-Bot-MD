@@ -1,0 +1,18 @@
+[build]
+  command = "npx vite build apps/web"
+  publish = "apps/web/dist"
+# Reemplaza backend.example.org por tu backend HTTPS antes de desplegar.
+[[redirects]]
+  from = "/api/*"
+  to = "https://backend.example.org/api/:splat"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/socket.io/*"
+  to = "https://backend.example.org/socket.io/:splat"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
