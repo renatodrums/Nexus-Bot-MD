@@ -7,6 +7,7 @@ services:
     dockerContext: .
     healthCheckPath: /health
     envVars:
+      # Configurar en Environment del Web Service. El contenedor las lee al iniciar.
       - key: OWNER_PASSWORD
         sync: false
       - key: SESSION_KEY

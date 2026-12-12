@@ -19,4 +19,4 @@ USER node
 ENV NODE_ENV=production PORT=3000
 EXPOSE 3000
 HEALTHCHECK --interval=30s CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-CMD ["sh","-c","node scripts/database.mjs --apply && exec ./node_modules/.bin/tsx apps/api/server.ts"]
+CMD ["sh", "scripts/start-production.sh"]

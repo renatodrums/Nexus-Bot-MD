@@ -45,3 +45,20 @@ Para comprobar la persistencia después de vincular, reinicia el servicio en Ren
 - Baileys es una integración no oficial. La compatibilidad y la continuidad dependen de WhatsApp y de la red saliente de Render.
 
 [Servicios gratuitos de Render](https://render.com/docs/free) · [Variables de Render](https://render.com/docs/environment-variables) · [Planes de Neon](https://neon.com/docs/introduction/plans) · [Pooling de Neon](https://neon.com/docs/connect/connection-pooling)
+
+## Diagnosticar las credenciales al iniciar
+
+El contenedor valida `SESSION_KEY` y `OWNER_PASSWORD` directamente desde las variables de ejecución antes de preparar la base. `npm run setup` solo crea una configuración para desarrollo local. En Render, abre **Environment** del Web Service que ejecuta el bot. Revisa los nombres exactos y pega únicamente los valores. No incluyas las expresiones `SESSION_KEY=` o `OWNER_PASSWORD=` ni comillas de shell. Guarda con **Save, rebuild, and deploy** y confirma que el despliegue usa el commit con el arreglo.
+
+Para una instalación nueva, ejecuta estos comandos **en una terminal local privada**. Cada comando muestra un valor aleatorio distinto. Copia el resultado completo, incluido el signo `=` final de la clave si aparece. Pega los valores directamente en Render y almacénalos en tu gestor de contraseñas. No los pegues en GitHub, en un chat ni en las líneas de comando del servicio.
+
+| Variable | Comando local | Formato |
+|---|---|---|
+| `SESSION_KEY` | `openssl rand -base64 32` | 32 bytes aleatorios. Base64 produce 44 caracteres incluido `=`. También se acepta Base64URL de 43 caracteres sin relleno. |
+| `OWNER_PASSWORD` | `openssl rand -hex 24` | 48 caracteres hexadecimales aleatorios. El código admite de 16 a 256 caracteres. |
+
+**Si ya vinculaste WhatsApp, conserva la misma SESSION_KEY.** Una clave diferente impide descifrar la sesión que guardaste en Neon. Para probar otra contraseña del panel puedes cambiar solo `OWNER_PASSWORD`.
+
+Cuando el log indique que la autenticación es válida, Prisma intentará preparar el esquema con `DIRECT_DATABASE_URL` si está definida, o con `DATABASE_URL` en caso contrario. Para Neon se recomienda la URL directa para ese paso y la URL con pooling para el bot. Usa la misma base y rol en ambas, con `sslmode=require`. El servidor abre el puerto de HTTP después de leer el almacén mediante `DATABASE_URL`. Un `/health` correcto después del arranque confirma que pudo completar esa lectura.
+
+Para comprobar Neon de forma explícita, ejecuta `npm run check:database` en un entorno seguro que ya tenga `DATABASE_URL` inyectada y el cliente Prisma generado para PostgreSQL. La prueba ejecuta `SELECT 1` y muestra solo el resultado o el código de error. Si usas una copia local, configura primero la URL de forma privada y genera Prisma con `npm run db`. Comprueba que el error de configuración del panel desaparezca antes de diagnosticar conexiones de base de datos.

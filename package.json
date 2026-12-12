@@ -15,7 +15,9 @@
     "init": "node scripts/database.mjs --apply",
     "test:panel": "node tests/panel.mjs",
     "test:qr": "tsx scripts/probar-qr.ts",
-    "restore": "tsx --env-file-if-exists=.env scripts/restore.ts"
+    "restore": "tsx --env-file-if-exists=.env scripts/restore.ts",
+    "start:production": "sh scripts/start-production.sh",
+    "check:database": "node --import tsx scripts/check-runtime.ts --database"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

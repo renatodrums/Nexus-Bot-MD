@@ -304,11 +304,12 @@ app.use(
       })
   }
 )
+const savedSession = await get('wa-auth', 'creds', '')
 http.listen(
   Number(process.env.PORT || 3000),
   process.env.RENDER === 'true' ? '0.0.0.0' : process.env.BIND_ADDRESS || '0.0.0.0'
 )
-if (await get('wa-auth', 'creds', '')) await conn.start().catch(() => {})
+if (savedSession) await conn.start().catch(() => {})
 for (const signal of ['SIGINT', 'SIGTERM'])
   process.once(signal, async () => {
     await conn.stop()
