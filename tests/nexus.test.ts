@@ -41,6 +41,7 @@ function ctx(k: string, chat = '1010@g.us') {
     chat,
     user: '2222@s.whatsapp.net',
     name: 'Sol',
+    prefix: '#',
     cmd: k,
     args: '',
     target: '',
@@ -223,5 +224,30 @@ describe('Economía, juegos y herramientas', () => {
     expect(calc('12 × 3')).toBe('36')
     expect(() => calc('1/0')).toThrow()
     expect(() => calc('a(1)')).toThrow()
+  })
+})
+
+describe('Respuestas de WhatsApp', () => {
+  it('distingue la recompensa del saldo y anuncia a Lira solo al desbloquearla', async () => {
+    const c = ctx('daily')
+    const reward = await economy(c)
+    expect(reward).toContain('Ganaste 30 Nexus Coins y 10 XP')
+    expect(reward).toContain('desbloqueaste a Lira')
+    expect(await economy(ctx('saldo'))).toBe('Saldo · 30 Nexus Coins')
+    const earned = await economy(ctx('trabajar'))
+    expect(earned).toContain('Saldo · 40 Nexus Coins')
+    expect(earned).not.toContain('desbloqueaste')
+  })
+
+  it('usa el prefijo activo en las instrucciones y presenta los ajustes en español', async () => {
+    const c = ctx('juegos')
+    c.prefix = '!'
+    expect(await game(c)).toContain('!adivina 42')
+    c.cmd = 'misiones'
+    expect(await economy(c)).toContain('!daily')
+    c.cmd = 'configgrupo'
+    const summary = await registry.get(c.cmd)!.run(c)
+    expect(summary).toContain('Revisión de enlaces desactivada')
+    expect(summary).not.toContain('antilink')
   })
 })

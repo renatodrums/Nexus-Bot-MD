@@ -149,7 +149,9 @@ export async function receive(
   )
     return
   if (!permitted(cmd.role, self, admin)) {
-    await reply('Este comando requiere permisos de ' + cmd.role + '.')
+    await reply(cmd.role === 'admin'
+      ? 'Necesitas permisos de administrador del grupo para usar este comando.'
+      : 'Solo el propietario del bot puede usar este comando.')
     return
   }
   const target = m.extendedTextMessage?.contextInfo?.mentionedJid?.[0] || ''
@@ -165,6 +167,7 @@ export async function receive(
     admin,
     botAdmin,
     meta,
+    prefix: s.prefix,
     cmd: cmd.name,
     args: text.slice(s.prefix.length).trim().slice(word.length).trim(),
     reply,
@@ -181,7 +184,9 @@ export async function receive(
     await reply(
       e instanceof UserError
         ? e.message
-        : 'No se pudo completar el comando. Consulta el historial del panel.'
+        : c.owner
+          ? 'No pude completar la solicitud. Puedes revisar el error en el panel de control.'
+          : 'No pude completar la solicitud. Si vuelve a pasar, avísale al propietario del bot.'
     )
   }
 }

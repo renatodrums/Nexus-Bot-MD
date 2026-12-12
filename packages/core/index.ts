@@ -41,6 +41,7 @@ export type Context = {
   admin: boolean
   botAdmin: boolean
   meta?: GroupMetadata
+  prefix: string
   cmd: string
   args: string
   reply: (s: string) => Promise<void>

@@ -62,7 +62,7 @@ export async function utility(c: Context) {
   if (k === 'borrardatos') {
     requireValue(
       a === 'confirmar',
-      'Usa borrardatos confirmar para eliminar tus perfiles, notas, memoria, partidas y recordatorios.'
+      'Esto eliminará tus perfiles, notas, memoria, partidas y recordatorios. Para confirmar, escribe ' + c.prefix + 'borrardatos confirmar.'
     )
     requireValue(!c.meta, 'Solicita la eliminación en privado.')
     await atomic(async (tx) => {
@@ -102,7 +102,7 @@ export async function utility(c: Context) {
   }
   if (k === 'temporizador' || k === 'recordatorio') {
     const m = a.match(/^(\d+)(s|min|h)\s*(.*)$/)
-    requireValue(m, 'Ejemplo: 15min revisar el horno')
+    requireValue(m, 'Indica cuándo quieres recibir el aviso. Por ejemplo, escribe ' + c.prefix + k + ' 15min revisar el horno.')
     const ms = Number(m[1]) * ({ s: 1000, min: 60000, h: 3600000 }[m[2]] || 0)
     requireValue(
       ms >= 1000 && ms <= 604800000,
@@ -123,7 +123,7 @@ export async function utility(c: Context) {
       .filter(Boolean)
     requireValue(
       name && values.length >= 2 && values.length <= 10,
-      'Usa pregunta | opción A | opción B'
+      'Separa la pregunta y las opciones con |.\nEjemplo · ' + c.prefix + 'encuesta ¿Cuándo jugamos? | Hoy | Mañana'
     )
     await c.sock.sendMessage(c.chat, {
       poll: { name, values, selectableCount: 1 }

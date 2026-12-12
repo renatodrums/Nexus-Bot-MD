@@ -50,7 +50,21 @@ export async function game(c: Context) {
   const k = c.cmd,
     a = c.args.toLowerCase().trim()
   if (k === 'juegos')
-    return 'tictactoe · ahorcado · trivia · adivina · ppt · adivinapersonaje · palabra · acertijo · matematicas · aventura. Usa el prefijo y el nombre del juego.'
+    return [
+      '*Elige un juego*',
+      '• Tres en raya · ' + c.prefix + 'tictactoe @persona',
+      '• Piedra, papel o tijera · ' + c.prefix + 'ppt piedra',
+      '• Ahorcado · ' + c.prefix + 'ahorcado',
+      '• Preguntas · ' + c.prefix + 'trivia',
+      '• Adivina el número · ' + c.prefix + 'adivina',
+      '• Adivina el personaje · ' + c.prefix + 'adivinapersonaje',
+      '• Ordena las letras · ' + c.prefix + 'palabra',
+      '• Acertijos · ' + c.prefix + 'acertijo',
+      '• Cálculo rápido · ' + c.prefix + 'matematicas',
+      '• Aventura de texto · ' + c.prefix + 'aventura',
+      '',
+      'Para responder, repite el comando y agrega tu respuesta. Por ejemplo, ' + c.prefix + 'adivina 42.'
+    ].join('\n')
   if (k === 'ppt') {
     const moves = ['piedra', 'papel', 'tijera']
     requireValue(moves.includes(a), 'Elige piedra, papel o tijera.')

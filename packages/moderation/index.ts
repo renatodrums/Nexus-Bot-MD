@@ -41,7 +41,23 @@ export async function moderate(c: Context) {
   const cfg = await group(c.chat),
     k = c.cmd
   if (k === 'reglas') return cfg.rules || 'El grupo todavía no tiene reglas.'
-  if (k === 'configgrupo') return JSON.stringify(cfg, null, 2)
+  if (k === 'configgrupo')
+    return [
+      '*Configuración del grupo*',
+      'Bot ' + (cfg.authorized ? 'autorizado' : 'sin autorización'),
+      'Antispam ' + (cfg.antispam ? 'activado' : 'desactivado'),
+      'Revisión de enlaces ' + (cfg.antilink ? 'activada' : 'desactivada'),
+      'Palabras filtradas · ' + (cfg.words.join(', ') || 'Ninguna'),
+      '',
+      '*Reglas*',
+      cfg.rules || 'Aún no se han definido.',
+      '',
+      '*Bienvenida*',
+      cfg.welcome || 'Desactivada',
+      '',
+      '*Despedida*',
+      cfg.farewell || 'Desactivada'
+    ].join('\n')
   if (k === 'admins')
     return c.meta.participants
       .filter((p) => p.admin)
@@ -50,7 +66,7 @@ export async function moderate(c: Context) {
   if (k === 'reportar') {
     requireValue(c.args, 'Escribe el motivo.')
     await audit(c.chat, 'incidencia', c.args.slice(0, 400))
-    return 'Reporte enviado a revisión.'
+    return 'Guardé tu reporte para que el propietario del bot lo revise.'
   }
   if (['warn', 'unwarn', 'warnings'].includes(k)) {
     const id = participant(c),
@@ -91,10 +107,15 @@ export async function moderate(c: Context) {
         'WhatsApp rechazó la acción.'
       )
     }
-    return 'Cambio aplicado.'
+    if (k === 'abrirgrupo') return 'Ya pueden escribir todos los integrantes del grupo.'
+    if (k === 'cerrargrupo') return 'Ahora solo pueden escribir los administradores.'
+    if (k === 'kick') return 'El participante salió del grupo.'
+    return k === 'promote'
+      ? 'El participante ya tiene permisos de administrador.'
+      : 'El participante dejó de ser administrador.'
   }
   if (k === 'antilink' || k === 'antispam') {
-    requireValue(['si', 'no'].includes(c.args), 'Usa si o no.')
+    requireValue(['si', 'no'].includes(c.args), 'Para activar esta opción, escribe ' + c.prefix + k + ' si. Para desactivarla, escribe ' + c.prefix + k + ' no.')
     cfg[k] = c.args === 'si'
   } else if (k === 'filtro')
     cfg.words = c.args

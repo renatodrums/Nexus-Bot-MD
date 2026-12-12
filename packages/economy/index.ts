@@ -33,7 +33,7 @@ export async function economy(c: Context) {
   if (k === 'personaje')
     return (
       catalog.find((x) => x.id === c.args)?.name ||
-      'Elige un personaje de #personajes.'
+      'Consulta la lista con ' + c.prefix + 'personajes y elige un personaje.'
     )
   if (k === 'ranking' || k === 'colecciones') {
     const rows = await db.entry.findMany({ where: { scope } })
@@ -66,6 +66,7 @@ export async function economy(c: Context) {
   return atomic(async (tx) => {
     const p = await get(scope, c.user, blank(), tx),
       today = new Date().toISOString().slice(0, 10)
+    let message = ''
     if (k === 'evento') {
       const friday = new Date().getUTCDay() === 5
       requireValue(
@@ -79,23 +80,30 @@ export async function economy(c: Context) {
       p.event = today
       p.items.push('orbe')
       p.xp += 15
+      message = '¡Orbe se unió a tu colección! Ganaste 15 XP.'
     } else if (k === 'daily') {
       requireValue(p.daily !== today, 'Ya recibiste la recompensa de hoy.')
       p.daily = today
       p.coins += 30
       p.xp += 10
-      if (!p.items.includes('lira')) p.items.push('lira')
+      message = '*Recompensa diaria*\nGanaste 30 Nexus Coins y 10 XP.'
+      if (!p.items.includes('lira')) {
+        p.items.push('lira')
+        message += '\n¡También desbloqueaste a Lira!'
+      }
     } else if (k === 'trabajar') {
       requireValue(Date.now() - p.worked >= 60000, 'Vuelve en un minuto.')
       p.worked = Date.now()
       p.coins += 10
       p.xp += 3
+      message = '¡Trabajo terminado! Ganaste 10 Nexus Coins y 3 XP.'
     } else if (k === 'comprar') {
       const item = catalog.find((i) => i.id === c.args)
-      requireValue(item, 'Consulta la tienda.')
-      requireValue(p.coins >= item.cost, 'Saldo insuficiente.')
+      requireValue(item, 'Elige un personaje de ' + c.prefix + 'tienda. Por ejemplo, escribe ' + c.prefix + 'comprar lira.')
+      requireValue(p.coins >= item.cost, 'Te faltan ' + (item.cost - p.coins) + ' Nexus Coins para esta compra.')
       p.coins -= item.cost
       p.items.push(item.id)
+      message = 'Compraste a ' + item.name + ' por ' + item.cost + ' Nexus Coins.'
     } else if (k === 'transferir') {
       const id = participant(c),
         n = Number(c.args.split(/\s+/).find((s) => /^\d+$/.test(s)))
@@ -106,6 +114,7 @@ export async function economy(c: Context) {
       const other = await get(scope, id, blank(), tx)
       other.coins += n
       p.coins -= n
+      message = 'Transferiste ' + n + ' Nexus Coins.'
       await put(scope, id, other, tx)
     } else if (k === 'equipar' || k === 'favorito') {
       requireValue(
@@ -139,6 +148,7 @@ export async function economy(c: Context) {
         p.items.splice(p.items.indexOf(t.want), 1, t.give)
         other.items.splice(other.items.indexOf(t.give), 1, t.want)
         await put(scope, t.by, other, tx)
+        message = 'Intercambio completado. Recibiste a ' + t.give + ' a cambio de ' + t.want + '.'
         await tx.entry.delete({
           where: { scope_key: { scope: trades, key: c.user } }
         })
@@ -149,7 +159,7 @@ export async function economy(c: Context) {
           id !== c.user &&
             p.items.includes(give) &&
             catalog.some((i) => i.id === want),
-          'Usa #intercambiar ofrecido solicitado @persona.'
+          'Indica qué personaje ofreces y cuál quieres recibir. Por ejemplo, ' + c.prefix + 'intercambiar lira orbe @persona.'
         )
         await put(
           trades,
@@ -157,28 +167,28 @@ export async function economy(c: Context) {
           { by: c.user, give, want, expires: Date.now() + 300000 },
           tx
         )
-        return 'Oferta válida por 5 minutos. La persona mencionada puede usar #intercambiar aceptar.'
+        return 'Ofreces ' + give + ' a cambio de ' + want + '.\nLa persona mencionada tiene 5 minutos para escribir ' + c.prefix + 'intercambiar aceptar.'
       }
     } else if (['inventario', 'album', 'coleccion'].includes(k))
       return p.items.join(', ') || 'Álbum vacío.'
     else if (k === 'misiones')
-      return 'Reclama la misión diaria con #daily. Recibirás 30 NC, 10 XP y a Lira si falta en tu álbum.'
+      return p.daily === today ? '¡Ya completaste la misión de hoy! La siguiente se habilita a las 00:00 UTC.' : 'Escribe ' + c.prefix + 'daily para recibir 30 Nexus Coins y 10 XP. Si te falta Lira, también se unirá a tu álbum.'
     else if (k === 'logros')
       return [
         p.xp >= 10 ? 'Primer viaje' : 'Primer viaje pendiente',
         p.items.length >= 3 ? 'Coleccionista' : 'Coleccionista pendiente'
       ].join(' · ')
     await put(scope, c.user, p, tx)
-    return (
-      c.name +
-      ' · ' +
-      p.coins +
-      ' Nexus Coins · ' +
-      p.xp +
-      ' XP · Nivel ' +
-      level(p.xp) +
-      (p.equipped ? ' · ' + p.equipped : '') +
-      (p.favorite ? ' · Favorito: ' + p.favorite : '')
-    )
+    const balance = 'Saldo · ' + p.coins + ' Nexus Coins'
+    const progress = 'Nivel ' + level(p.xp) + ' · ' + p.xp + ' XP'
+    if (k === 'saldo') return balance
+    if (k === 'nivel') return progress
+    return [
+      message || '*Perfil de ' + c.name + '*',
+      balance,
+      progress,
+      p.equipped && 'Personaje equipado · ' + p.equipped,
+      p.favorite && 'Favorito · ' + p.favorite
+    ].filter(Boolean).join('\n')
   })
 }

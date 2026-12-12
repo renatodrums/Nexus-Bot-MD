@@ -11,16 +11,18 @@ export async function ai(c: Context) {
   }
   if (k === 'consentiria' || k === 'memoria') {
     requireValue(!c.meta, 'Configura tu consentimiento en privado.')
-    requireValue(['si', 'no'].includes(c.args), 'Usa si o no.')
+    requireValue(['si', 'no'].includes(c.args), 'Escribe ' + c.prefix + k + ' si para activar la opción o ' + c.prefix + k + ' no para desactivarla.')
     await put('consent:' + c.user, k, c.args === 'si')
     if (k === 'memoria' && c.args === 'no') await put(s, 'memory', [])
-    return 'Preferencia guardada.'
+    if (k === 'memoria')
+      return c.args === 'si' ? 'Activé la memoria para tus próximas consultas.' : 'Desactivé la memoria y borré el historial de este chat.'
+    return c.args === 'si' ? 'Ya puedes enviar consultas a Gemini en este chat.' : 'Dejé de enviar tus consultas a Gemini.'
   }
   requireValue(!c.meta, 'Usa la IA en un chat privado autorizado.')
   requireValue(process.env.GEMINI_API_KEY, 'Gemini está desactivado.')
   requireValue(
     await get('consent:' + c.user, 'consentiria', false),
-    'Gemini recibirá tu consulta. Si aceptas, usa #consentiria si.'
+    'Para responderte, enviaré tu consulta a Gemini. Si estás de acuerdo, escribe ' + c.prefix + 'consentiria si.'
   )
   const history = await get<string[]>(s, 'memory', []),
     remember = await get('consent:' + c.user, 'memoria', false)
@@ -72,6 +74,11 @@ export async function ai(c: Context) {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
+        systemInstruction: {
+          parts: [{
+            text: 'Escribe en español latinoamericano natural y trata al usuario de tú. Responde primero a la pregunta concreta. Usa párrafos breves y listas solo si facilitan la lectura en WhatsApp. Para ejercicios, explica los pasos y el resultado. En traducciones y transcripciones, entrega directamente el texto solicitado, respetando el idioma de destino. Evita saludos repetidos y frases de relleno.'
+          }]
+        },
         contents: [{ parts }],
         generationConfig: { maxOutputTokens: 1000 }
       }),
