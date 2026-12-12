@@ -149,6 +149,29 @@ describe('Autorización y recepción', () => {
       ])
     )
   })
+  it('muestra ayuda por alias en grupos autorizados aunque falle la consulta de permisos', async () => {
+    const { sock, sendMessage, raw } = socket()
+    const jid = '3030@g.us'
+    await put('chats', jid, { authorized: true })
+    raw.groupMetadata.mockRejectedValue(new Error('Grupo temporalmente inaccesible'))
+    await receive(sock, {
+      key: { remoteJid: jid, participant: '2222@s.whatsapp.net', id: 'help-1' },
+      message: { conversation: '#ayuda #s' }
+    }, vi.fn())
+    expect(sendMessage.mock.calls.at(-1)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ text: expect.stringContaining('#sticker ·') })
+    ]))
+
+    raw.groupMetadata.mockResolvedValue({ participants: [{ id: '4444@s.whatsapp.net' }] })
+    await receive(sock, {
+      key: { remoteJid: jid, participant: '4444@s.whatsapp.net', id: 'help-2' },
+      message: { conversation: '#ayuda kick' }
+    }, vi.fn())
+    expect(sendMessage.mock.calls.at(-1)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ text: expect.stringContaining('No encontré comandos disponibles') })
+    ]))
+  })
+
   it('aplica filtros y antispam por grupo', () => {
     const cfg = { ...groupDefaults, antilink: true }
     expect(detect('a', 'u', 'https://ejemplo.org', cfg)).toContain('Enlace')

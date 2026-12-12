@@ -2,7 +2,7 @@
 
 ## Configuración
 
-- **#menu** (usuario). Consulta el menú o escribe el nombre de una categoría.
+- **#menu** (usuario). Consulta el menú o busca por comando, alias o categoría. También puedes usar #ayuda.
 
 ## Administración
 

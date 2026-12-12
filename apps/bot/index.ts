@@ -105,7 +105,11 @@ export async function receive(
     ))
   )
     return
-  const meta = inGroup ? await sock.groupMetadata(chat) : undefined
+  const meta = inGroup ? await sock.groupMetadata(chat).catch((error: unknown) => {
+    // El menú puede responder con los permisos básicos si WhatsApp no devuelve el grupo.
+    if (cmd?.name !== 'menu' || reason) throw error
+    return undefined
+  }) : undefined
   const admins = meta?.participants.filter((p) => p.admin) || []
   const admin = admins.some((p) =>
       [p.id, p.lid, p.phoneNumber].some(
